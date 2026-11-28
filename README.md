@@ -1,59 +1,27 @@
 # Bulut Test Otomasyonu
 
-Playwright + pytest kullanılarak web tabanlı ERP ve ticari uygulamaların UI/E2E testlerini otomatikleştirmek için hazırlanmış, **Page Object Model (POM)** tabanlı test otomasyon framework'üdür.
+Playwright ve pytest tabanlı test otomasyonu için yapılandırma ve başlangıç örneği.
 
-Proje; giriş, cari kart ve fatura gibi kritik iş akışlarının tekrar edilebilir şekilde test edilmesini, test sonuçlarının Excel ve iş takip sistemlerine aktarılabilecek özet olarak üretilmesini ve hata anında ekran görüntüsü, video ve Playwright Trace alınmasını amaçlar.
+> Bu depo demo ve öğrenme amaçlıdır. Gerçek müşteri verisi, üretim erişimi veya gizli şirket yapılandırması içermez.
 
-> Bu repository demo/test amaçlıdır. Gerçek müşteri verisi, üretim erişimi veya gizli şirket konfigürasyonu içermez.
+## Mevcut durum
 
-## Özellikler
+Depo çalıştırılmaya hazır bir test paketi değildir. `tests/`, `pages/` ve demo uygulaması depoda yer almaz. `conftest.py`, oturum açmak için `pages/login_page.py` içindeki `LoginPage` sınıfını bekler.
 
-- Playwright + pytest
-- Page Object Model
-- JSON tabanlı test verisi
-- Pozitif / negatif / iş kuralı testleri
-- `smoke`, `regresyon`, `edonusum` marker'ları
-- Playwright `storage_state`
-- Test ortamı URL koruması
-- Screenshot, video ve trace
-- Excel test raporu
-- İş takip sistemlerine aktarılabilecek özet
-- Demo uygulama
-- e-Dönüşüm senaryolarına genişletilebilir yapı
+| Dosya | İçerik |
+| --- | --- |
+| `conftest.py` | Ortam ayarları, adres kontrolü, oturum ve raporlama kodu |
+| `pytest.ini` | Tarayıcı, ekran görüntüsü, video, trace ve marker ayarları |
+| `requirements.txt` | Python paketleri |
+| `.env.example`, `.env.demo` | Örnek ortam ayarları |
 
-## Teknolojiler
+## Yapılandırmada neler var?
 
-Python · pytest · Playwright · JSON · openpyxl · python-dotenv
-
-## Mimari
-
-```text
-Test Senaryosu / İş Kuralı
-          │
-          ▼
-      tests/*.py
-          │
-          ▼
-     pages/*.py
-          │
-          ▼
-       Playwright
-          │
-          ▼
-       Test Ortamı
-          │
-          ├── Screenshot
-          ├── Video
-          └── Trace
-                    │
-                    ▼
-              pytest sonuçları
-                    │
-                    ├── Excel
-                    └── İş takip özeti
-```
-
-Detay: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
+- **Canlı ortam kontrolü:** `BASE_URL`, `YASAK_ADRESLER` listesindeki ifadelerden birini içeriyorsa testler başlamaz. Bu basit metin kontrolü tek başına yeterli bir güvenlik önlemi değildir.
+- **Oturum:** Playwright `storage_state` ile oturumun yeniden kullanılması hedeflenir.
+- **Hata kayıtları:** `pytest.ini`, hata durumunda ekran görüntüsü, video ve trace saklanacak şekilde ayarlanmıştır.
+- **Raporlama:** `conftest.py`, sonuçları Excel dosyasına ve kısa bir metin özetine yazmak için kod içerir.
+- **Marker'lar:** `smoke`, `regresyon` ve `edonusum` tanımlıdır.
 
 ## Kurulum
 
@@ -61,139 +29,33 @@ Detay: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 python -m venv .venv
 ```
 
-Windows:
-
-```bash
-.venv\Scripts\activate
-```
-
-Linux/macOS:
-
-```bash
-source .venv/bin/activate
-```
+Sanal ortamı Windows'ta `.venv\Scripts\activate`, Linux/macOS'ta `source .venv/bin/activate` ile etkinleştirin. Sonra:
 
 ```bash
 pip install -r requirements.txt
 playwright install chromium
 ```
 
-`.env.example` dosyasını `.env` olarak kopyala.
+`.env.example` dosyasını `.env` adıyla kopyalayın ve yalnızca kullanma yetkiniz olan bir test ortamının bilgilerini girin.
 
-## Demo
+## Test paketine dönüştürmek için
 
-Terminal 1:
-
-```bash
-python -m http.server 8765 -d demo_site
-```
-
-Terminal 2:
+1. `pages/login_page.py` içine, `conftest.py` ile uyumlu bir `LoginPage` sınıfı ekleyin.
+2. `tests/` klasörüne sentetik veriyle çalışan test senaryoları ekleyin.
+3. Canlı ortam kontrolünü kendi izinli adres listenizle güçlendirin.
+4. Testleri önce yetkili olduğunuz bir test ortamında çalıştırın:
 
 ```bash
 pytest -v
 ```
 
-Demo kullanıcı:
-
-```text
-Kullanıcı: demo
-Şifre: demo
-```
-
-## Test çalıştırma
-
-```bash
-pytest -m smoke -v
-pytest -m regresyon -v
-pytest -k CARI -v
-```
-
-e-Dönüşüm testleri yalnızca yetkili test ortamında:
-
-```bash
-GIB_TEST_ORTAMI=1 pytest -m edonusum -v
-```
-
-## Hata analizi
-
-Başarısız testlerde screenshot, video ve `trace.zip` üretilebilir.
-
-```bash
-playwright show-trace test-results/<klasor>/trace.zip
-```
-
-## Gerçek test ortamına uyarlama
-
-1. `BASE_URL` test ortamını göstermeli.
-2. Kimlik bilgileri `.env` üzerinden verilmelidir.
-3. Gerçek locator'lar doğrulanmalıdır.
-4. Test verileri sentetik olmalıdır.
-5. e-Dönüşüm gönderimleri yalnızca resmi test ortamında çalıştırılmalıdır.
-
-Detay: [`docs/REAL_ENVIRONMENT.md`](docs/REAL_ENVIRONMENT.md)
-
-## Test stratejisi
-
-Testler UI etkileşiminin yanında kritik iş kurallarını da doğrular.
-
-Örneğin:
-
-```text
-Miktar × Birim Fiyat
-        │
-        ▼
-Satır Tutarı
-        │
-        ▼
-KDV
-        │
-        ▼
-Beklenen Genel Toplam
-```
-
-Beklenen sonuç mümkün olduğunca test verisinden bağımsız hesaplanır.
-
-Detay: [`docs/TEST_STRATEGY.md`](docs/TEST_STRATEGY.md)
-
-## Senaryolar
-
-Örnek senaryolar:
-
-- geçerli giriş
-- yanlış şifre
-- tüzel cari oluşturma
-- şahıs cari oluşturma
-- geçersiz VKN/TCKN
-- boş ünvan
-- tek satırlı e-Arşiv fatura
-- farklı KDV oranları
-- e-Dönüşüm gönderim akışı
-
-Detay: [`docs/SCENARIO_CATALOG.md`](docs/SCENARIO_CATALOG.md)
+e-Dönüşüm gönderimlerini yalnızca yetkili test ortamında deneyin.
 
 ## Güvenlik
 
-Public repository'de:
-
-- `.env` commit edilmez
-- parola/token paylaşılmaz
-- `.auth/` paylaşılmaz
-- gerçek müşteri verisi kullanılmaz
-- üretim URL'si eklenmez
-- kişisel/gizli veri AI araçlarına gönderilmez
-
-Detay: [`docs/SECURITY.md`](docs/SECURITY.md)
-
-## AI destekli geliştirme
-
-AI; test senaryosu üretimi, negatif/sınır senaryolarının bulunması, Page Object refactoring, Trace analizi, hata sınıflandırması ve dokümantasyon için yardımcı olarak kullanılabilir.
-
-Parola, token, session cookie, canlı URL veya gerçek müşteri verisi AI sistemlerine gönderilmemelidir.
-
-## Katkı
-
-Yeni ekran ve senaryo standartları: [`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md)
+- `.env`, `.auth/`, parola, token ve oturum bilgilerini depoya eklemeyin.
+- Gerçek müşteri verisi veya üretim adresi kullanmayın.
+- Ekran görüntüsü, video ve trace dosyalarında gizli bilgi bulunabilir. Paylaşmadan önce kontrol edin.
 
 ## Lisans
 
